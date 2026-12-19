@@ -20,6 +20,7 @@ jobs:
       - name: Create or reuse a Copilot task for the branch
         uses: actions/github-script@v7
         with:
+          branch: ${{ inputs.branch }}
           script: |
             const branch = (core.getInput("branch") || "").trim() || context.ref.replace(/^refs\/heads\//, "");
             const owner = context.repo.owner;
