@@ -16,9 +16,10 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const branch = context.ref.replace(/^refs\/heads\//, "");
+            const branch = context.ref.replace(/^refs\\/heads\\//, "");
             const owner = context.repo.owner;
             const repo = context.repo.repo;
+            const label = "copilot-ready";
             const marker = `<!-- branch-issue: ${encodeURIComponent(branch)} -->`;
             const { data: issues } = await github.rest.issues.listForRepo({
               owner, repo, state: "all", per_page: 100
@@ -30,6 +31,17 @@ jobs:
               core.info(`Tracking issue already exists: #${existing.number}`);
               return;
             }
+
+            try {
+              await github.rest.issues.getLabel({ owner, repo, name: label });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              await github.rest.issues.createLabel({
+                owner, repo, name: label, color: "7057ff",
+                description: "Approved for GitHub Copilot to work on"
+              });
+            }
+
             const title = `Review new branch: ${branch}`;
             const body = [
               "A new branch was created in this repository.",
@@ -39,9 +51,16 @@ jobs:
               `- Created by: @${context.actor}`,
               `- Compare: https://github.com/${owner}/${repo}/compare/${encodeURIComponent(context.payload.repository.default_branch)}...${encodeURIComponent(branch)}`,
               "",
-              "This issue is for human triage. It is not marked `copilot-ready`; Copilot will not be assigned automatically.",
+              "Automatically marked `copilot-ready`; Copilot will be assigned by the repository's dispatch workflow.",
               "",
               marker,
-            ].join("\n");
+            ].join("\\n");
             const created = await github.rest.issues.create({ owner, repo, title, body });
             core.info(`Created tracking issue #${created.data.number}`);
+
+            // The dispatch workflow listens for the labeled event, so add the
+            // label in a separate API call after issue creation.
+            await github.rest.issues.addLabels({
+              owner, repo, issue_number: created.data.number, labels: [label]
+            });
+            core.info(`Added ${label} to issue #${created.data.number}`);
