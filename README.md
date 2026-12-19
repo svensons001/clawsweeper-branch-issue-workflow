@@ -32,3 +32,7 @@ The reusable workflow creates an issue in the caller repository, deduplicated by
 ## Security
 
 The caller's `GITHUB_TOKEN` is used with only `contents: read` and `issues: write`. Branch names are treated as data and URL-encoded for links. The workflow is intended for branch-creation `push` events; subsequent pushes do not create more issues.
+
+## Licensing
+
+Noncommercial use is permitted under the [PolyForm Noncommercial License 1.0.0](LICENSE). Commercial use requires a separate written license from Sven Hotzkow. See [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md) for how to request one; commercial use is not authorized until approval is confirmed in writing.
